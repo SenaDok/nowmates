@@ -184,3 +184,127 @@ hangoutsRouter.post("/:id/cancel", async (req, res, next) => {
     next(err);
   }
 });
+
+hangoutsRouter.post("/:id/join", async (req, res, next) => {
+  try {
+    const userId = req.userId!;
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+    const hangoutId = parsed.data;
+
+    await prisma.$transaction(async (tx) => {
+      // Lock the hangout row so concurrent joins are processed one at a time
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Hangout" WHERE id = ${hangoutId} FOR UPDATE
+      `;
+      if (locked.length === 0) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+      const hangout = await tx.hangout.findUniqueOrThrow({
+        where: { id: hangoutId },
+        include: { _count: { select: { participants: true } } },
+      });
+
+      const blocks = await tx.block.count({
+        where: {
+          OR: [
+            { blockerId: userId, blockedId: hangout.hostId },
+            { blockerId: hangout.hostId, blockedId: userId },
+          ],
+        },
+      });
+      if (blocks > 0) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+      if (hangout.status !== "ACTIVE" || hangout.expiresAt <= new Date()) {
+        throw new ApiError(409, "NOT_ACTIVE", "This hangout is no longer active");
+      }
+
+      const already = await tx.participant.findUnique({
+        where: { hangoutId_userId: { hangoutId, userId } },
+      });
+      if (already) return;
+
+      if (hangout._count.participants >= hangout.maxParticipants) {
+        throw new ApiError(409, "HANGOUT_FULL", "This hangout is full");
+      }
+
+      await tx.participant.create({ data: { hangoutId, userId } });
+
+      // Record the outcome for metrics: this notification led to a join
+      await tx.notification.updateMany({
+        where: { userId, hangoutId, joinedAt: null },
+        data: { joinedAt: new Date() },
+      });
+    });
+
+    const updated = await prisma.hangout.findUniqueOrThrow({
+      where: { id: hangoutId },
+      include: hangoutInclude(userId),
+    });
+    res.json(format(updated, userId));
+  } catch (err) {
+    next(err);
+  }
+});
+
+hangoutsRouter.post("/:id/leave", async (req, res, next) => {
+  try {
+    const userId = req.userId!;
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+    const hangout = await prisma.hangout.findUnique({ where: { id: parsed.data } });
+    if (!hangout) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+    if (hangout.hostId === userId) {
+      throw new ApiError(
+        409,
+        "HOST_CANNOT_LEAVE",
+        "The host cannot leave. Cancel the hangout instead"
+      );
+    }
+    if (hangout.status !== "ACTIVE" || hangout.expiresAt <= new Date()) {
+      throw new ApiError(409, "NOT_ACTIVE", "This hangout is no longer active");
+    }
+
+    const result = await prisma.participant.deleteMany({
+      where: { hangoutId: hangout.id, userId },
+    });
+    if (result.count === 0) {
+      throw new ApiError(409, "NOT_JOINED", "You have not joined this hangout");
+    }
+
+    const updated = await prisma.hangout.findUniqueOrThrow({
+      where: { id: hangout.id },
+      include: hangoutInclude(userId),
+    });
+    res.json(format(updated, userId));
+  } catch (err) {
+    next(err);
+  }
+});
+
+hangoutsRouter.get("/:id/participants", async (req, res, next) => {
+  try {
+    const userId = req.userId!;
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+    const participants = await prisma.participant.findMany({
+      where: { hangoutId: parsed.data },
+      orderBy: { joinedAt: "asc" },
+      include: { user: { select: { id: true, displayName: true } } },
+    });
+    if (!participants.some((p) => p.userId === userId)) {
+      throw new ApiError(403, "FORBIDDEN", "Only participants can see who joined");
+    }
+    res.json(
+      participants.map((p) => ({
+        id: p.user.id,
+        displayName: p.user.displayName,
+        joinedAt: p.joinedAt,
+      }))
+    );
+  } catch (err) {
+    next(err);
+  }
+});
