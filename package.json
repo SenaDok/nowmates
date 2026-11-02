@@ -2,6 +2,9 @@
   "name": "nowmates-backend",
   "version": "1.0.0",
   "main": "index.js",
+  "prisma": {
+  "seed": "tsx prisma/seed.ts"
+},
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
@@ -19,9 +22,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@prisma/client": "^6.19.3",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
+    "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum HangoutStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+}
+
+enum ReportTargetType {
+  USER
+  HANGOUT
+  MESSAGE
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+}
+
+enum NotificationType {
+  NEW_HANGOUT
+  HANGOUT_CANCELLED
+  PARTICIPANT_JOINED
+}
+
+model User {
+  id                 String   @id @default(uuid())
+  email              String   @unique
+  passwordHash       String
+  displayName        String
+  notificationsPaused Boolean @default(false)
+  createdAt          DateTime @default(now())
+
+  interests          UserInterest[]
+  hostedHangouts     Hangout[]      @relation("HangoutHost")
+  participations     Participant[]
+  messages           Message[]
+  notifications      Notification[]
+  reportsMade        Report[]       @relation("ReportReporter")
+  blocksMade         Block[]        @relation("BlockBlocker")
+  blocksReceived     Block[]        @relation("BlockBlocked")
+}
+
+model Interest {
+  id        String @id @default(uuid())
+  slug      String @unique
+  name      String
+
+  users     UserInterest[]
+  hangouts  Hangout[]
+}
+
+model UserInterest {
+  userId     String
+  interestId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interest   Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  @@id([userId, interestId])
+}
+
+model Hangout {
+  id              String        @id @default(uuid())
+  hostId          String
+  interestId      String
+  title           String
+  description     String?
+  meetingPoint    String?
+  maxParticipants Int           @default(6)
+  status          HangoutStatus @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  expiresAt       DateTime
+
+  host            User          @relation("HangoutHost", fields: [hostId], references: [id], onDelete: Cascade)
+  interest        Interest      @relation(fields: [interestId], references: [id])
+  participants    Participant[]
+  messages        Message[]
+  notifications   Notification[]
+
+  @@index([status, expiresAt])
+  @@index([interestId])
+}
+
+model Participant {
+  hangoutId String
+  userId    String
+  joinedAt  DateTime @default(now())
+
+  hangout   Hangout  @relation(fields: [hangoutId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([hangoutId, userId])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  hangoutId String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  hangout   Hangout  @relation(fields: [hangoutId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([hangoutId, createdAt])
+}
+
+model Notification {
+  id         String           @id @default(uuid())
+  userId     String
+  hangoutId  String
+  type       NotificationType
+  createdAt  DateTime         @default(now())
+  readAt     DateTime?
+  joinedAt   DateTime?
+
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hangout    Hangout          @relation(fields: [hangoutId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, hangoutId, type])
+  @@index([userId, createdAt])
+}
+
+model Report {
+  id           String           @id @default(uuid())
+  reporterId   String
+  targetType   ReportTargetType
+  targetId     String
+  reason       String
+  status       ReportStatus     @default(OPEN)
+  createdAt    DateTime         @default(now())
+
+  reporter     User             @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker   User     @relation("BlockBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("BlockBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+}
