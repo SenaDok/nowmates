@@ -1,0 +1,186 @@
+import { Router } from "express";
+import { z } from "zod";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../db";
+import { ApiError } from "../errors";
+import { requireAuth } from "../middleware/auth";
+
+export const hangoutsRouter = Router();
+hangoutsRouter.use(requireAuth);
+
+const MAX_ACTIVE_PER_HOST = 3;
+
+const hangoutInclude = (userId: string) => ({
+  interest: { select: { id: true, slug: true, name: true } },
+  host: { select: { id: true, displayName: true } },
+  _count: { select: { participants: true } },
+  participants: { where: { userId }, select: { userId: true } },
+});
+
+type HangoutRow = Prisma.HangoutGetPayload<{
+  include: ReturnType<typeof hangoutInclude>;
+}>;
+
+function format(h: HangoutRow, userId: string) {
+  const status =
+    h.status === "ACTIVE" && h.expiresAt <= new Date() ? "EXPIRED" : h.status;
+  return {
+    id: h.id,
+    title: h.title,
+    description: h.description,
+    meetingPoint: h.meetingPoint,
+    maxParticipants: h.maxParticipants,
+    participantCount: h._count.participants,
+    status,
+    createdAt: h.createdAt,
+    expiresAt: h.expiresAt,
+    interest: h.interest,
+    host: h.host,
+    isHost: h.hostId === userId,
+    joined: h.participants.length > 0,
+  };
+}
+
+async function blockedUserIds(userId: string): Promise<string[]> {
+  const blocks = await prisma.block.findMany({
+    where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+  });
+  return blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId));
+}
+
+const createSchema = z.object({
+  interestId: z.string().uuid(),
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500).optional(),
+  meetingPoint: z.string().trim().max(100).optional(),
+  maxParticipants: z.number().int().min(2).max(20).default(6),
+  durationMinutes: z.number().int().min(15).max(180).default(120),
+});
+
+hangoutsRouter.post("/", async (req, res, next) => {
+  try {
+    const data = createSchema.parse(req.body ?? {});
+    const userId = req.userId!;
+
+    const interest = await prisma.interest.findUnique({ where: { id: data.interestId } });
+    if (!interest) throw new ApiError(400, "INVALID_INTEREST", "Interest does not exist");
+
+    const activeCount = await prisma.hangout.count({
+      where: { hostId: userId, status: "ACTIVE", expiresAt: { gt: new Date() } },
+    });
+    if (activeCount >= MAX_ACTIVE_PER_HOST) {
+      throw new ApiError(
+        429,
+        "TOO_MANY_HANGOUTS",
+        `You can have at most ${MAX_ACTIVE_PER_HOST} active hangouts at once`
+      );
+    }
+
+    const hangout = await prisma.hangout.create({
+      data: {
+        hostId: userId,
+        interestId: data.interestId,
+        title: data.title,
+        description: data.description,
+        meetingPoint: data.meetingPoint,
+        maxParticipants: data.maxParticipants,
+        expiresAt: new Date(Date.now() + data.durationMinutes * 60_000),
+        participants: { create: { userId } },
+      },
+      include: hangoutInclude(userId),
+    });
+    res.status(201).json(format(hangout, userId));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const listSchema = z.object({
+  scope: z.enum(["relevant", "all"]).default("relevant"),
+});
+
+hangoutsRouter.get("/", async (req, res, next) => {
+  try {
+    const userId = req.userId!;
+    const { scope } = listSchema.parse(req.query);
+    const blocked = await blockedUserIds(userId);
+
+    const where: Prisma.HangoutWhereInput = {
+      status: "ACTIVE",
+      expiresAt: { gt: new Date() },
+      hostId: { notIn: blocked },
+    };
+    if (scope === "relevant") {
+      where.OR = [
+        { interest: { users: { some: { userId } } } },
+        { participants: { some: { userId } } },
+      ];
+    }
+
+    const hangouts = await prisma.hangout.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      include: hangoutInclude(userId),
+    });
+    res.json(hangouts.map((h) => format(h, userId)));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const idSchema = z.string().uuid();
+
+hangoutsRouter.get("/:id", async (req, res, next) => {
+  try {
+    const userId = req.userId!;
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+    const hangout = await prisma.hangout.findUnique({
+      where: { id: parsed.data },
+      include: hangoutInclude(userId),
+    });
+    if (!hangout) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+    const blocked = await blockedUserIds(userId);
+    if (blocked.includes(hangout.hostId)) {
+      throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+    }
+
+    const result = format(hangout, userId);
+    // Cancelled or expired hangouts are only visible to people who joined
+    if (result.status !== "ACTIVE" && !result.joined) {
+      throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+    }
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+hangoutsRouter.post("/:id/cancel", async (req, res, next) => {
+  try {
+    const userId = req.userId!;
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+
+    const hangout = await prisma.hangout.findUnique({ where: { id: parsed.data } });
+    if (!hangout) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+    if (hangout.hostId !== userId) {
+      throw new ApiError(403, "FORBIDDEN", "Only the host can cancel this hangout");
+    }
+    if (hangout.status !== "ACTIVE" || hangout.expiresAt <= new Date()) {
+      throw new ApiError(409, "NOT_ACTIVE", "This hangout is no longer active");
+    }
+
+    const updated = await prisma.hangout.update({
+      where: { id: hangout.id },
+      data: { status: "CANCELLED" },
+      include: hangoutInclude(userId),
+    });
+    res.json(format(updated, userId));
+  } catch (err) {
+    next(err);
+  }
+});
