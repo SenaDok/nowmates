@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { ApiError } from "../errors";
 import { requireAuth } from "../middleware/auth";
+import { notifyMatchingUsers, notifyCancelled } from "../services/notifications";
 
 export const hangoutsRouter = Router();
 hangoutsRouter.use(requireAuth);
@@ -41,7 +42,7 @@ function format(h: HangoutRow, userId: string) {
   };
 }
 
-async function blockedUserIds(userId: string): Promise<string[]> {
+export async function blockedUserIds(userId: string): Promise<string[]> {
   const blocks = await prisma.block.findMany({
     where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
   });
@@ -89,6 +90,11 @@ hangoutsRouter.post("/", async (req, res, next) => {
       },
       include: hangoutInclude(userId),
     });
+        try {
+      await notifyMatchingUsers(hangout.id);
+    } catch (err) {
+      console.error("Failed to create notifications", err);
+    }
     res.status(201).json(format(hangout, userId));
   } catch (err) {
     next(err);
@@ -179,6 +185,11 @@ hangoutsRouter.post("/:id/cancel", async (req, res, next) => {
       data: { status: "CANCELLED" },
       include: hangoutInclude(userId),
     });
+        try {
+      await notifyCancelled(updated.id, userId);
+    } catch (err) {
+      console.error("Failed to create cancellation notifications", err);
+    }
     res.json(format(updated, userId));
   } catch (err) {
     next(err);

@@ -1,4 +1,5 @@
 import { hangoutsRouter } from "./routes/hangouts";
+import { notificationsRouter } from "./routes/notifications";
 import { ZodError } from "zod";
 import { ApiError } from "./errors";
 import { authRouter } from "./routes/auth";
@@ -23,6 +24,7 @@ app.use("/auth", authRouter);
 app.use("/me", meRouter);
 app.use("/interests", interestsRouter);
 app.use("/hangouts", hangoutsRouter);
+app.use("/notifications", notificationsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });

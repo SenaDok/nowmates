@@ -59,3 +59,17 @@ meRouter.put("/interests", async (req, res, next) => {
     next(err);
   }
 });
+const settingsSchema = z.object({ paused: z.boolean() });
+
+meRouter.put("/notifications", async (req, res, next) => {
+  try {
+    const { paused } = settingsSchema.parse(req.body ?? {});
+    await prisma.user.update({
+      where: { id: req.userId! },
+      data: { notificationsPaused: paused },
+    });
+    res.json(await loadMe(req.userId!));
+  } catch (err) {
+    next(err);
+  }
+});
