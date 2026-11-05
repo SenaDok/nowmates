@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { ApiError } from "../errors";
 import { requireAuth } from "../middleware/auth";
-import { blockedUserIds } from "./hangouts";
+import { blockedUserIds } from "../services/blocks";
 
 export const notificationsRouter = Router();
 notificationsRouter.use(requireAuth);

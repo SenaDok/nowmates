@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { ApiError } from "../errors";
 import { requireAuth } from "../middleware/auth";
+import bcrypt from "bcrypt";
+import { emitToHangout, disconnectUser } from "../io";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -69,6 +71,35 @@ meRouter.put("/notifications", async (req, res, next) => {
       data: { notificationsPaused: paused },
     });
     res.json(await loadMe(req.userId!));
+  } catch (err) {
+    next(err);
+  }
+});
+const deleteSchema = z.object({ password: z.string().min(1) });
+
+meRouter.delete("/", async (req, res, next) => {
+  try {
+    const { password } = deleteSchema.parse(req.body ?? {});
+    const userId = req.userId!;
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      throw new ApiError(403, "INVALID_PASSWORD", "Password is incorrect");
+    }
+
+    const hosted = await prisma.hangout.findMany({
+      where: { hostId: userId, status: "ACTIVE", expiresAt: { gt: new Date() } },
+      select: { id: true },
+    });
+
+    // Cascades remove their hangouts, participations, messages, notifications, blocks and reports they made
+    await prisma.user.delete({ where: { id: userId } });
+
+    for (const h of hosted) {
+      emitToHangout(h.id, "chat:closed", { hangoutId: h.id, reason: "host_deleted" });
+    }
+    disconnectUser(userId);
+    res.status(204).send();
   } catch (err) {
     next(err);
   }

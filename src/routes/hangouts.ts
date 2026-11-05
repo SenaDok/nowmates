@@ -7,6 +7,7 @@ import { requireAuth } from "../middleware/auth";
 import { notifyMatchingUsers, notifyCancelled } from "../services/notifications";
 import { getHistory, sendMessage } from "../services/chat";
 import { emitToHangout, removeUserFromHangoutRoom } from "../io";
+import { blockedUserIds } from "../services/blocks";
 
 export const hangoutsRouter = Router();
 hangoutsRouter.use(requireAuth);
@@ -44,13 +45,6 @@ function format(h: HangoutRow, userId: string) {
   };
 }
 
-export async function blockedUserIds(userId: string): Promise<string[]> {
-  const blocks = await prisma.block.findMany({
-    where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
-  });
-  return blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId));
-}
-
 const createSchema = z.object({
   interestId: z.string().uuid(),
   title: z.string().trim().min(1).max(80),
@@ -77,6 +71,13 @@ hangoutsRouter.post("/", async (req, res, next) => {
         "TOO_MANY_HANGOUTS",
         `You can have at most ${MAX_ACTIVE_PER_HOST} active hangouts at once`
       );
+    }
+
+        const lastHour = await prisma.hangout.count({
+      where: { hostId: userId, createdAt: { gt: new Date(Date.now() - 60 * 60_000) } },
+    });
+    if (lastHour >= 10) {
+      throw new ApiError(429, "RATE_LIMITED", "You have created too many hangouts in the last hour");
     }
 
     const hangout = await prisma.hangout.create({

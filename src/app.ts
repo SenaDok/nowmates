@@ -9,6 +9,8 @@ import express, { ErrorRequestHandler } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { config } from "./config";
+import { blocksRouter } from "./routes/blocks";
+import { reportsRouter } from "./routes/reports";
 
 export const app = express();
 
@@ -25,6 +27,8 @@ app.use("/me", meRouter);
 app.use("/interests", interestsRouter);
 app.use("/hangouts", hangoutsRouter);
 app.use("/notifications", notificationsRouter);
+app.use("/blocks", blocksRouter);
+app.use("/reports", reportsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });

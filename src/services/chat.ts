@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { ApiError } from "../errors";
 import { emitToHangout } from "../io";
+import { blockedUserIds } from "./blocks";
 
 const RATE_WINDOW_MS = 10_000;
 const RATE_MAX = 10;
@@ -56,7 +57,8 @@ export async function sendMessage(userId: string, hangoutId: string, rawBody: un
     include: { sender: { select: { id: true, displayName: true } } },
   });
   const message = format(row);
-  emitToHangout(hangoutId, "chat:message", message);
+    const blocked = await blockedUserIds(userId);
+  emitToHangout(hangoutId, "chat:message", message, blocked);
   return message;
 }
 
@@ -67,11 +69,13 @@ export async function getHistory(
   limit: number
 ) {
   await assertCanChat(userId, hangoutId);
+  const blocked = await blockedUserIds(userId);
   const rows = await prisma.message.findMany({
-    where: { hangoutId, ...(before ? { createdAt: { lt: before } } : {}) },
-    orderBy: { createdAt: "desc" },
-    take: limit,
-    include: { sender: { select: { id: true, displayName: true } } },
+        where: {
+      hangoutId,
+      senderId: { notIn: blocked },
+      ...(before ? { createdAt: { lt: before } } : {}),
+    },
   });
   return rows.reverse().map(format); // oldest first
 }

@@ -135,6 +135,7 @@ model Report {
   targetType   ReportTargetType
   targetId     String
   reason       String
+  snapshot     String?
   status       ReportStatus     @default(OPEN)
   createdAt    DateTime         @default(now())
 
