@@ -5,6 +5,8 @@ import { prisma } from "../db";
 import { ApiError } from "../errors";
 import { requireAuth } from "../middleware/auth";
 import { notifyMatchingUsers, notifyCancelled } from "../services/notifications";
+import { getHistory, sendMessage } from "../services/chat";
+import { emitToHangout, removeUserFromHangoutRoom } from "../io";
 
 export const hangoutsRouter = Router();
 hangoutsRouter.use(requireAuth);
@@ -190,6 +192,7 @@ hangoutsRouter.post("/:id/cancel", async (req, res, next) => {
     } catch (err) {
       console.error("Failed to create cancellation notifications", err);
     }
+      emitToHangout(updated.id, "chat:closed", { hangoutId: updated.id, reason: "cancelled" });
     res.json(format(updated, userId));
   } catch (err) {
     next(err);
@@ -283,6 +286,8 @@ hangoutsRouter.post("/:id/leave", async (req, res, next) => {
     if (result.count === 0) {
       throw new ApiError(409, "NOT_JOINED", "You have not joined this hangout");
     }
+    removeUserFromHangoutRoom(userId, hangout.id);
+    
 
     const updated = await prisma.hangout.findUniqueOrThrow({
       where: { id: hangout.id },
@@ -315,6 +320,34 @@ hangoutsRouter.get("/:id/participants", async (req, res, next) => {
         joinedAt: p.joinedAt,
       }))
     );
+  } catch (err) {
+    next(err);
+  }
+});
+const historySchema = z.object({
+  before: z.coerce.date().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+hangoutsRouter.get("/:id/messages", async (req, res, next) => {
+  try {
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+    const { before, limit } = historySchema.parse(req.query);
+    res.json(await getHistory(req.userId!, parsed.data, before, limit));
+  } catch (err) {
+    next(err);
+  }
+});
+
+const messageSchema = z.object({ body: z.string() });
+
+hangoutsRouter.post("/:id/messages", async (req, res, next) => {
+  try {
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+    const { body } = messageSchema.parse(req.body ?? {});
+    res.status(201).json(await sendMessage(req.userId!, parsed.data, body));
   } catch (err) {
     next(err);
   }

@@ -1,8 +1,13 @@
+import { createServer } from "http";
 import { app } from "./app";
 import { config } from "./config";
+import { initRealtime } from "./realtime";
 import { runExpiryJob, startExpiryJob } from "./jobs/expiry";
 
-app.listen(config.PORT, () => {
+const httpServer = createServer(app);
+initRealtime(httpServer);
+
+httpServer.listen(config.PORT, () => {
   console.log(`NowMates API running on http://localhost:${config.PORT}`);
 });
 
