@@ -8,6 +8,8 @@ import { notifyMatchingUsers, notifyCancelled } from "../services/notifications"
 import { getHistory, sendMessage } from "../services/chat";
 import { emitToHangout, removeUserFromHangoutRoom } from "../io";
 import { blockedUserIds } from "../services/blocks";
+import { logger } from "../logger";
+import { submitFeedback } from "../services/feedback";
 
 export const hangoutsRouter = Router();
 hangoutsRouter.use(requireAuth);
@@ -96,8 +98,12 @@ hangoutsRouter.post("/", async (req, res, next) => {
         try {
       await notifyMatchingUsers(hangout.id);
     } catch (err) {
-      console.error("Failed to create notifications", err);
+          logger.error({ err, hangoutId: hangout.id }, "Failed to create notifications");
     }
+        logger.info(
+      { event: "hangout_created", hangoutId: hangout.id, hostId: userId, interest: interest.slug },
+      "Hangout created"
+    );
     res.status(201).json(format(hangout, userId));
   } catch (err) {
     next(err);
@@ -191,7 +197,7 @@ hangoutsRouter.post("/:id/cancel", async (req, res, next) => {
         try {
       await notifyCancelled(updated.id, userId);
     } catch (err) {
-      console.error("Failed to create cancellation notifications", err);
+          logger.error({ err, hangoutId: updated.id }, "Failed to create cancellation notifications");
     }
       emitToHangout(updated.id, "chat:closed", { hangoutId: updated.id, reason: "cancelled" });
     res.json(format(updated, userId));
@@ -349,6 +355,16 @@ hangoutsRouter.post("/:id/messages", async (req, res, next) => {
     if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
     const { body } = messageSchema.parse(req.body ?? {});
     res.status(201).json(await sendMessage(req.userId!, parsed.data, body));
+  } catch (err) {
+    next(err);
+  }
+});
+
+hangoutsRouter.post("/:id/feedback", async (req, res, next) => {
+  try {
+    const parsed = idSchema.safeParse(req.params.id);
+    if (!parsed.success) throw new ApiError(404, "NOT_FOUND", "Hangout not found");
+    res.json(await submitFeedback(req.userId!, parsed.data, req.body));
   } catch (err) {
     next(err);
   }

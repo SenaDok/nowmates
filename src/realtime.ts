@@ -6,6 +6,7 @@ import { config } from "./config";
 import { ApiError } from "./errors";
 import { assertCanChat, sendMessage } from "./services/chat";
 import { setIO, hangoutRoom, userRoom } from "./io";
+import { logger } from "./logger";
 
 const joinSchema = z.object({ hangoutId: z.string().uuid() });
 const sendSchema = z.object({ hangoutId: z.string().uuid(), body: z.string() });
@@ -25,7 +26,7 @@ function toAckError(err: unknown) {
       },
     };
   }
-  console.error(err);
+  logger.error({ err }, "Unhandled socket error");
   return { ok: false, error: { code: "INTERNAL_ERROR", message: "Something went wrong" } };
 }
 

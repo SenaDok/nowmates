@@ -5,6 +5,7 @@ import { ApiError } from "../errors";
 import { requireAuth } from "../middleware/auth";
 import bcrypt from "bcrypt";
 import { emitToHangout, disconnectUser } from "../io";
+import { listPendingFeedback } from "../services/feedback";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -100,6 +101,14 @@ meRouter.delete("/", async (req, res, next) => {
     }
     disconnectUser(userId);
     res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+});
+
+meRouter.get("/pending-feedback", async (req, res, next) => {
+  try {
+    res.json(await listPendingFeedback(req.userId!));
   } catch (err) {
     next(err);
   }

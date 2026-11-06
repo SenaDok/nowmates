@@ -32,6 +32,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     const user = await prisma.user.findUnique({ where: { id: sub }, select: { id: true } });
     if (!user) return next(new ApiError(401, "UNAUTHORIZED", "Missing or invalid token"));
     req.userId = user.id;
+    req.log.setBindings({ userId: user.id });
     next();
   } catch (err) {
     next(err);

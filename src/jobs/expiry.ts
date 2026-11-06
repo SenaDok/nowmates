@@ -1,5 +1,6 @@
 import * as cron from "node-cron";
 import { prisma } from "../db";
+import { logger } from "../logger";
 
 const MESSAGE_GRACE_MS = 60 * 60 * 1000;
 
@@ -33,11 +34,11 @@ export function startExpiryJob() {
     running = true;
     try {
       const result = await runExpiryJob();
-      if (result.expired || result.messagesDeleted) {
-        console.log("Expiry job:", result);
+            if (result.expired || result.messagesDeleted) {
+        logger.info({ event: "expiry_job", ...result }, "Expiry job processed hangouts");
       }
     } catch (err) {
-      console.error("Expiry job failed", err);
+      logger.error({ err }, "Expiry job failed");
     } finally {
       running = false;
     }

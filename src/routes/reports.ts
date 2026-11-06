@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "../db";
 import { ApiError } from "../errors";
 import { requireAuth } from "../middleware/auth";
+import { logger } from "../logger";
 
 export const reportsRouter = Router();
 reportsRouter.use(requireAuth);
@@ -83,4 +84,5 @@ reportsRouter.post("/", async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+  logger.info({ event: "report_created", reportId: report.id, targetType: data.targetType }, "Report created");
 });

@@ -1,4 +1,5 @@
 import { prisma } from "../db";
+import { logger } from "../logger";
 
 const MAX_NEW_HANGOUT_PER_HOUR = 10;
 
@@ -22,7 +23,13 @@ export async function notifyMatchingUsers(hangoutId: string): Promise<number> {
     },
     select: { id: true },
   });
-  if (candidates.length === 0) return 0;
+    if (candidates.length === 0) {
+    logger.info(
+      { event: "notifications_sent", hangoutId, candidates: 0, created: 0 },
+      "No matching users to notify"
+    );
+    return 0;
+  }
 
   // Rate limit: skip users who already got too many in the last hour
   const since = new Date(Date.now() - 60 * 60 * 1000);
@@ -48,6 +55,16 @@ export async function notifyMatchingUsers(hangoutId: string): Promise<number> {
     })),
     skipDuplicates: true,
   });
+    logger.info(
+    {
+      event: "notifications_sent",
+      hangoutId,
+      candidates: candidates.length,
+      skippedRateLimited: overLimit.size,
+      created: result.count,
+    },
+    "New-hangout notifications created"
+  );
   return result.count;
 }
 

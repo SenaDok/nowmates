@@ -5,6 +5,7 @@ import { ApiError } from "../errors";
 import { requireAuth } from "../middleware/auth";
 import { blockedUserIds } from "../services/blocks";
 
+
 export const notificationsRouter = Router();
 notificationsRouter.use(requireAuth);
 
