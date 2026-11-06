@@ -1,0 +1,805 @@
+openapi: 3.0.3
+info:
+  title: NowMates API
+  version: 1.0.0
+  description: |
+    Backend for NowMates: spontaneous, interest-matched hangouts for students.
+
+    - All requests and responses are JSON. Timestamps are ISO 8601 in UTC.
+    - Authenticate with `Authorization: Bearer <token>` (token from login or register, valid 7 days).
+    - Any `401 UNAUTHORIZED` means the token is invalid or the account no longer exists.
+    - Every error has the shape `{ "error": { "code": "...", "message": "..." } }`.
+    - Every response carries an `X-Request-Id` header. Include it in bug reports.
+    - Real-time chat uses Socket.IO. See the README, because OpenAPI cannot describe socket events.
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Auth
+  - name: Profile
+  - name: Hangouts
+  - name: Chat
+  - name: Notifications
+  - name: Safety
+  - name: Admin
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Server is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  time: { type: string, format: date-time }
+
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, displayName]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 8, maxLength: 72 }
+                displayName: { type: string, minLength: 1, maxLength: 50 }
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      description: A wrong password and an unknown email return the same error on purpose.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401":
+          description: "`INVALID_CREDENTIALS`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /interests:
+    get:
+      tags: [Profile]
+      summary: List all available interests (no login needed)
+      responses:
+        "200":
+          description: Interests, sorted by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Interest" }
+
+  /me:
+    get:
+      tags: [Profile]
+      summary: Current user with interests
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    delete:
+      tags: [Profile]
+      summary: Delete the account and its data
+      description: |
+        Deletes the user's hangouts, messages, participations, notifications, blocks and the reports they made.
+        Reports about the user are kept for abuse prevention.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+      responses:
+        "204": { description: Account deleted }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: "`INVALID_PASSWORD`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /me/interests:
+    put:
+      tags: [Profile]
+      summary: Replace the user's interests
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [interestIds]
+              properties:
+                interestIds:
+                  type: array
+                  maxItems: 20
+                  items: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /me/notifications:
+    put:
+      tags: [Profile]
+      summary: Pause or resume new-hangout notifications
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paused]
+              properties:
+                paused: { type: boolean }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /me/pending-feedback:
+    get:
+      tags: [Hangouts]
+      summary: Ended hangouts the user has not answered "did you meet?" for
+      description: Hangouts that ended in the last 24 hours with at least 2 participants. Show a dismissible prompt.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Pending feedback prompts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PendingFeedback" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /hangouts:
+    get:
+      tags: [Hangouts]
+      summary: List active hangouts
+      description: |
+        `scope=relevant` (default) returns hangouts matching the user's interests plus hangouts they joined.
+        `scope=all` returns every active hangout. Expired, cancelled and blocked users' hangouts never appear.
+        Newest first, at most 50.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [relevant, all], default: relevant }
+      responses:
+        "200":
+          description: Hangouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Hangout" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Hangouts]
+      summary: Create a hangout
+      description: |
+        The host becomes the first participant. Matching users are notified.
+        Limits: 3 active hangouts at once and 10 created per hour (`TOO_MANY_HANGOUTS`, `RATE_LIMITED`).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [interestId, title]
+              properties:
+                interestId: { type: string, format: uuid }
+                title: { type: string, minLength: 1, maxLength: 80 }
+                description: { type: string, maxLength: 500 }
+                meetingPoint: { type: string, maxLength: 100 }
+                maxParticipants: { type: integer, minimum: 2, maximum: 20, default: 6 }
+                durationMinutes: { type: integer, minimum: 15, maximum: 180, default: 120 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hangout" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /hangouts/{id}:
+    get:
+      tags: [Hangouts]
+      summary: View one hangout
+      description: Cancelled or expired hangouts are only visible to people who joined. Hangouts of blocked users return 404.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/HangoutId" }]
+      responses:
+        "200":
+          description: The hangout
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hangout" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /hangouts/{id}/cancel:
+    post:
+      tags: [Hangouts]
+      summary: Cancel a hangout (host only)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/HangoutId" }]
+      responses:
+        "200":
+          description: Cancelled. Joined participants are notified and the chat closes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hangout" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /hangouts/{id}/join:
+    post:
+      tags: [Hangouts]
+      summary: Join a hangout ("I'm in")
+      description: Joining twice is harmless. Concurrent joins never exceed `maxParticipants`.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/HangoutId" }]
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hangout" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`HANGOUT_FULL` or `NOT_ACTIVE`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /hangouts/{id}/leave:
+    post:
+      tags: [Hangouts]
+      summary: Leave a hangout
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/HangoutId" }]
+      responses:
+        "200":
+          description: Left
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hangout" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`HOST_CANNOT_LEAVE`, `NOT_JOINED` or `NOT_ACTIVE`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /hangouts/{id}/participants:
+    get:
+      tags: [Hangouts]
+      summary: Who joined (participants only)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/HangoutId" }]
+      responses:
+        "200":
+          description: Participants, in join order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    displayName: { type: string }
+                    joinedAt: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /hangouts/{id}/messages:
+    get:
+      tags: [Chat]
+      summary: Chat history (participants only, while the chat is open)
+      description: Oldest first. Messages from users the reader blocked are left out.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/HangoutId" }
+        - name: before
+          in: query
+          description: Only messages older than this timestamp
+          schema: { type: string, format: date-time }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Message" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "`CHAT_CLOSED`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [Chat]
+      summary: Send a message
+      description: Also broadcast to the Socket.IO room. Limit 10 messages per 10 seconds per user.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/HangoutId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 1000, description: Trimmed by the server }
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "`CHAT_CLOSED`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /hangouts/{id}/feedback:
+    post:
+      tags: [Hangouts]
+      summary: Answer "did you meet up?"
+      description: Participants only, after the hangout ended, at least 2 participants, within 24 hours. The answer can be changed.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/HangoutId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [met]
+              properties:
+                met: { type: boolean }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hangoutId: { type: string, format: uuid }
+                  met: { type: boolean }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: "`NOT_ENDED`, `NOT_ELIGIBLE` or `FEEDBACK_CLOSED`"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Notifications from the last 24 hours
+      description: Use `actionable` to decide whether to show an "I'm in" button. At most 50, newest first.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: unread
+          in: query
+          schema: { type: string, enum: ["true", "false"], default: "false" }
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Notification" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Number of unread notifications (poll every 15 to 30 seconds)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unread: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all notifications as read
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Number updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      summary: Mark one notification as read
+      description: Call this when the user actually views the notification. It feeds the "opened" metric.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  readAt: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /blocks:
+    get:
+      tags: [Safety]
+      summary: Users the current user has blocked
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Blocked users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, format: uuid }
+                    displayName: { type: string }
+                    blockedAt: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Safety]
+      summary: Block a user
+      description: Works in both directions. Their hangouts, notifications and chat messages disappear. Blocking twice is harmless.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Blocked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  displayName: { type: string }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /blocks/{userId}:
+    delete:
+      tags: [Safety]
+      summary: Unblock a user
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Unblocked }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /reports:
+    post:
+      tags: [Safety]
+      summary: Report a user, hangout or message
+      description: |
+        Max 10 reports per hour. Duplicate open reports return `ALREADY_REPORTED`.
+        Self-reports return `CANNOT_REPORT_SELF`. Reported hangouts and messages are stored as a text snapshot.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetType, targetId, reason]
+              properties:
+                targetType: { type: string, enum: [USER, HANGOUT, MESSAGE] }
+                targetId: { type: string, format: uuid }
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        "201":
+          description: Report created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [OPEN, REVIEWED, DISMISSED] }
+                  createdAt: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /admin/metrics:
+    get:
+      tags: [Admin]
+      summary: Validation metrics (admin key, not for the frontend)
+      description: Returns 404 when no `ADMIN_API_KEY` is configured on the server.
+      security: [{ adminKey: [] }]
+      parameters:
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 365, default: 7 }
+      responses:
+        "200":
+          description: Metrics for the period
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    adminKey: { type: apiKey, in: header, name: x-admin-key }
+
+  parameters:
+    HangoutId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    ValidationError:
+      description: "`VALIDATION_ERROR` or `INVALID_JSON`"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: "`UNAUTHORIZED`. Clear the stored token and show the login screen."
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: "`FORBIDDEN`"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: "`NOT_FOUND`"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Conflict with the current state (for example `EMAIL_TAKEN`, `NOT_ACTIVE`, `ALREADY_REPORTED`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: "`RATE_LIMITED` or `TOO_MANY_HANGOUTS`"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: NOT_FOUND }
+            message: { type: string }
+
+    Interest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string, example: cafe }
+        name: { type: string, example: Café }
+
+    UserSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        displayName: { type: string }
+
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: "#/components/schemas/UserSummary" }
+
+    Me:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        displayName: { type: string }
+        notificationsPaused: { type: boolean }
+        interests:
+          type: array
+          items: { $ref: "#/components/schemas/Interest" }
+
+    Hangout:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        meetingPoint: { type: string, nullable: true }
+        maxParticipants: { type: integer }
+        participantCount: { type: integer, description: Includes the host }
+        status: { type: string, enum: [ACTIVE, CANCELLED, EXPIRED] }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        interest: { $ref: "#/components/schemas/Interest" }
+        host:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            displayName: { type: string }
+        isHost: { type: boolean }
+        joined: { type: boolean }
+
+    Message:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        hangoutId: { type: string, format: uuid }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        sender:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            displayName: { type: string }
+
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [NEW_HANGOUT, HANGOUT_CANCELLED, PARTICIPANT_JOINED] }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
+        actionable:
+          type: boolean
+          description: True when the hangout is active, not full and the user has not joined
+        hangout:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+            meetingPoint: { type: string, nullable: true }
+            expiresAt: { type: string, format: date-time }
+            status: { type: string, enum: [ACTIVE, CANCELLED, EXPIRED] }
+            participantCount: { type: integer }
+            maxParticipants: { type: integer }
+            interest: { $ref: "#/components/schemas/Interest" }
+            host:
+              type: object
+              properties:
+                id: { type: string, format: uuid }
+                displayName: { type: string }
+            joined: { type: boolean }
+
+    PendingFeedback:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        expiresAt: { type: string, format: date-time }
+        interest: { $ref: "#/components/schemas/Interest" }
+        participantCount: { type: integer }
