@@ -71,11 +71,14 @@ export async function getHistory(
   await assertCanChat(userId, hangoutId);
   const blocked = await blockedUserIds(userId);
   const rows = await prisma.message.findMany({
-        where: {
+    where: {
       hangoutId,
       senderId: { notIn: blocked },
       ...(before ? { createdAt: { lt: before } } : {}),
     },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    include: { sender: { select: { id: true, displayName: true } } },
   });
   return rows.reverse().map(format); // oldest first
 }
