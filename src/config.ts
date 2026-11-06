@@ -9,6 +9,7 @@ const schema = z.object({
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   ADMIN_API_KEY: z.string().min(32).optional(),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 });
 
 export const config = schema.parse(process.env);

@@ -14,5 +14,21 @@ services:
       interval: 5s
       retries: 5
 
+  # Only starts with: docker compose --profile full up --build
+  api:
+    profiles: ["full"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://nowmates:nowmates_dev@db:5432/nowmates
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+    ports:
+      - "3000:3000"
+
 volumes:
   pgdata:

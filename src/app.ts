@@ -37,7 +37,7 @@ app.use(
     },
   })
 );
-
+app.set("trust proxy", config.TRUST_PROXY);
 app.use(helmet());
 app.use(cors({ origin: config.CORS_ORIGIN.split(",") }));
 app.use(express.json({ limit: "100kb" }));

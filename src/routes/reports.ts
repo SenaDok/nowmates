@@ -80,9 +80,10 @@ reportsRouter.post("/", async (req, res, next) => {
     const report = await prisma.report.create({
       data: { reporterId: userId, ...data, snapshot },
     });
+    logger.info({ event: "report_created", reportId: report.id, targetType: data.targetType }, "Report created");
     res.status(201).json({ id: report.id, status: report.status, createdAt: report.createdAt });
   } catch (err) {
     next(err);
   }
-  logger.info({ event: "report_created", reportId: report.id, targetType: data.targetType }, "Report created");
+  
 });

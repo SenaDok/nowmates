@@ -1,6 +1,4 @@
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
+import { prisma } from "./db";
 
 const interests = [
   ["cafe", "Café"],
@@ -15,7 +13,7 @@ const interests = [
   ["exploring", "Exploring the town"],
 ];
 
-async function main() {
+export async function seedInterests() {
   for (const [slug, name] of interests) {
     await prisma.interest.upsert({
       where: { slug },
@@ -23,7 +21,15 @@ async function main() {
       create: { slug, name },
     });
   }
-  console.log(`Seeded ${interests.length} interests`);
+  return interests.length;
 }
 
-main().finally(() => prisma.$disconnect());
+if (require.main === module) {
+  seedInterests()
+    .then((n) => console.log(`Seeded ${n} interests`))
+    .catch((err) => {
+      console.error(err);
+      process.exit(1);
+    })
+    .finally(() => prisma.$disconnect());
+}
