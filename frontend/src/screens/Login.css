@@ -1,0 +1,24 @@
+.auth-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 420px;
+  margin: 0 auto;
+  padding-top: var(--space-4);
+}
+
+.auth-page__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.auth-page__switch {
+  text-align: center;
+}
+
+/* The show/hide label is wider than an icon, so keep it compact */
+.auth-page .field__trailing .btn {
+  font-size: 0.875rem;
+  padding-inline: var(--space-3);
+}

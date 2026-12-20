@@ -21,7 +21,7 @@ Checked against openapi.yaml 1.0.0 on 2026-12-20.
 - [ ] `profession`: optional string.
 - [ ] `bio` ("about me"): optional, max 150 characters.
 - [ ] `avatar`: an uploaded photo (URL) or the id of an illustrated avatar. Needs an upload endpoint or an avatar id field.
-- [ ] `area`: optional district/city name plus rounded coordinates. Private to the user (used for "nearest first").
+- [ ] `area`: required at sign-up, a district/city name or rounded coordinates. Private to the user (used for "nearest first").
 - [ ] Register and `PATCH /me` should accept these, and `GET /me` should return them.
 - [ ] Public host fields on Hangout `host` and on participants: avatar, profession, bio. Not gender or area.
 
