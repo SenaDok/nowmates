@@ -4,6 +4,7 @@ import { useAuth } from '../state/authContext'
 import { Button } from './Button'
 import { buttonClass } from './buttonClass'
 import { Logo } from './Logo'
+import { NotificationBell } from './NotificationBell'
 
 /** Top bar plus a centered content column. Every screen renders inside <Outlet />. */
 export function AppShell() {
@@ -28,9 +29,12 @@ export function AppShell() {
             <span>{copy.appName}</span>
           </Link>
           {status === 'signedIn' && (
-            <Button variant="ghost" size="small" onClick={handleLogout}>
-              {copy.nav.logOut}
-            </Button>
+            <div className="app-header__actions">
+              <NotificationBell />
+              <Button variant="ghost" size="small" onClick={handleLogout}>
+                {copy.nav.logOut}
+              </Button>
+            </div>
           )}
           {status === 'signedOut' && pathname !== '/login' && (
             <Link to="/login" className={buttonClass({ variant: 'ghost', size: 'small' })}>

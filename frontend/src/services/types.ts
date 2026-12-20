@@ -23,6 +23,25 @@ export interface AuthResponse {
   user: User
 }
 
+export type HangoutStatus = 'ACTIVE' | 'CANCELLED' | 'EXPIRED'
+
+export interface Hangout {
+  id: string
+  title: string
+  description: string | null
+  meetingPoint: string | null
+  maxParticipants: number
+  /** Includes the host */
+  participantCount: number
+  status: HangoutStatus
+  createdAt: string
+  expiresAt: string
+  interest: Interest
+  host: { id: string; displayName: string }
+  isHost: boolean
+  joined: boolean
+}
+
 export interface ApiErrorBody {
   error: { code: string; message: string }
 }

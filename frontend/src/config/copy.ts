@@ -140,7 +140,30 @@ export const copy = {
 
   home: {
     greeting: (firstName: string) => `Hi, ${firstName} 👋`,
-    placeholder: 'Hangouts near you will show up here.',
+    viewLabel: 'View',
+    list: 'List',
+    map: 'Map',
+    mapComingSoon: 'Map coming soon',
+    filterLabel: 'Filter by interest',
+    all: 'All',
+    emptyText: 'Nothing nearby yet.',
+    emptyCta: 'Start one?',
+    join: 'I’m in',
+    joined: 'You’re in ✓',
+    spots: (filled: number, max: number) => `${filled} of ${max} spots filled`,
+    endsIn: (minutes: number) => {
+      if (minutes < 1) return 'Ending now'
+      const h = Math.floor(minutes / 60)
+      const m = minutes % 60
+      if (h === 0) return `Ends in ${m} min`
+      return m === 0 ? `Ends in ${h} h` : `Ends in ${h} h ${m} min`
+    },
+    post: '+ Post',
+    postLabel: 'Post a hangout',
+  },
+
+  bell: {
+    label: (unread: number) => (unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'),
   },
 
   notFound: {
@@ -160,6 +183,8 @@ export const copy = {
   apiErrors: {
     INVALID_CREDENTIALS: 'Email or password is incorrect.',
     EMAIL_TAKEN: 'An account with this email already exists.',
+    HANGOUT_FULL: 'Sorry, this hangout just filled up.',
+    NOT_ACTIVE: 'This hangout has ended.',
     RATE_LIMITED: 'Too many tries. Please wait a moment and try again.',
     NETWORK_ERROR: 'Can’t reach the server. Check your connection and try again.',
     VALIDATION_ERROR: 'Some details aren’t valid. Please check and try again.',
