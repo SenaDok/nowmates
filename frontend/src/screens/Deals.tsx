@@ -9,6 +9,8 @@ import './Deals.css'
 
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
 
+const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+
 export function Deals() {
   const t = copy.deals
   const { user } = useAuth()
@@ -63,7 +65,9 @@ export function Deals() {
                   </div>
                 </div>
                 <p className="deal-card__text">{deal.text}</p>
-                <p className="deal-card__expiry">{t.validUntil(timeFormat.format(deal.validUntil))}</p>
+                <p className="deal-card__expiry">{deal.validUntil.toDateString() === new Date().toDateString()
+                    ? t.validUntil(timeFormat.format(deal.validUntil))
+                    : t.validUntilOn(dateFormat.format(deal.validUntil))}</p>
               </li>
             ))}
           </ul>

@@ -29,6 +29,8 @@ export interface PersonExtras {
 
 export interface BusinessExtras {
   accountType: 'business'
+  /** Set when the business renames itself; the API cannot do that yet */
+  name?: string
   category: BusinessCategoryId
   address: string
   description?: string
@@ -51,4 +53,29 @@ export function getLocalProfile(userId: string): LocalProfile | null {
   } catch {
     return null
   }
+}
+
+/** The home page for this account: businesses have their own pages. */
+export function homePathFor(userId: string): string {
+  return getLocalProfile(userId)?.accountType === 'business' ? '/business' : '/home'
+}
+
+export interface BusinessEdit {
+  name: string
+  category: BusinessCategoryId
+  address: string
+  description: string
+}
+
+/** Saves the business's own details (browser only). Throws if the browser refuses to store them. */
+export function updateBusinessProfile(userId: string, edit: BusinessEdit): void {
+  const current = getLocalProfile(userId)
+  if (current?.accountType !== 'business') return
+  saveLocalProfile(userId, {
+    ...current,
+    name: edit.name.trim(),
+    category: edit.category,
+    address: edit.address.trim(),
+    description: edit.description.trim() || undefined,
+  })
 }

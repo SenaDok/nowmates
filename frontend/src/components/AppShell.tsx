@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { copy } from '../config/copy'
+import { homePathFor } from '../services/localProfile'
 import { useAuth } from '../state/authContext'
 import { Button } from './Button'
 import { buttonClass } from './buttonClass'
@@ -13,8 +14,14 @@ const TABS = [
   { to: '/profile', icon: '👤', key: 'profile' },
 ] as const
 
+const BUSINESS_TABS = [
+  { to: '/business', icon: '🏠', key: 'home', end: true },
+  { to: '/business/deal', icon: '🏷️', key: 'deal', end: false },
+  { to: '/business/settings', icon: '⚙️', key: 'settings', end: false },
+] as const
+
 export function AppShell() {
-  const { status, logout } = useAuth()
+  const { status, user, logout } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
 
@@ -23,8 +30,10 @@ export function AppShell() {
     navigate('/', { replace: true })
   }
 
+  const isBusiness = !!user && homePathFor(user.id) === '/business'
+
   // The mockup has no tab bar on these screens
-  const hideTabs = /\/(chat|feedback)$|^\/(notifications|premium|settings|interests)$/.test(pathname)
+  const hideTabs = isBusiness ? pathname === '/business/partner' : /\/(chat|feedback)$|^\/(notifications|premium|settings|interests)$/.test(pathname)
   const showTabs = status === 'signedIn' && pathname !== '/login' && pathname !== '/signup' && !hideTabs
 
   return (
@@ -34,7 +43,7 @@ export function AppShell() {
       </a>
       <header className="app-header">
         <div className="app-header__inner">
-          <Link to={status === 'signedIn' ? '/home' : '/'} className="wordmark" aria-label={copy.nav.home}>
+          <Link to={status === 'signedIn' ? (isBusiness ? '/business' : '/home') : '/'} className="wordmark" aria-label={copy.nav.home}>
             <Logo className="wordmark__logo" />
             <span>{copy.appName}</span>
           </Link>
@@ -58,14 +67,23 @@ export function AppShell() {
       {showTabs && (
         <nav className="tabbar" aria-label={copy.nav.mainLabel}>
           <div className="tabbar__inner">
-            {TABS.map((tab) => (
-              <NavLink key={tab.to} to={tab.to} className="tabbar__item">
-                <span className="tabbar__icon" aria-hidden="true">
-                  {tab.icon}
-                </span>
-                {copy.nav.tabs[tab.key]}
-              </NavLink>
-            ))}
+            {isBusiness
+              ? BUSINESS_TABS.map((tab) => (
+                  <NavLink key={tab.to} to={tab.to} end={tab.end} className="tabbar__item">
+                    <span className="tabbar__icon" aria-hidden="true">
+                      {tab.icon}
+                    </span>
+                    {copy.nav.businessTabs[tab.key]}
+                  </NavLink>
+                ))
+              : TABS.map((tab) => (
+                  <NavLink key={tab.to} to={tab.to} className="tabbar__item">
+                    <span className="tabbar__icon" aria-hidden="true">
+                      {tab.icon}
+                    </span>
+                    {copy.nav.tabs[tab.key]}
+                  </NavLink>
+                ))}
           </div>
         </nav>
       )}

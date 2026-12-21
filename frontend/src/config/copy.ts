@@ -13,6 +13,7 @@ export const copy = {
     mainLabel: 'Main',
     tabs: { feed: 'Feed', deals: 'Deals', post: 'Post', profile: 'Profile' },
     settings: 'Settings',
+    businessTabs: { home: 'Home', deal: 'Post a deal', settings: 'Settings' },
   },
 
   /** Labels for the two account types, shared by Landing and the sign-up switch. */
@@ -287,7 +288,59 @@ export const copy = {
     active: (n: number) => `${n} active ${n === 1 ? 'deal' : 'deals'} near you`,
     status: { active: 'Active', endsSoon: 'Ends soon' },
     validUntil: (time: string) => `⏱ Valid until ${time} today`,
+    validUntilOn: (date: string) => `⏱ Valid until ${date}`,
   },
+
+  business: {
+    back: 'Back',
+    badge: { free: 'Free', partner: '⭐ Partner' },
+    dealsTitle: 'Your deals',
+    noDeals: 'No deals yet',
+    status: { active: 'Active', endsSoon: 'Ends soon', ended: 'Ended' },
+    validUntil: (date: string) => `⏱ Until ${date}`,
+    postDeal: '+ Post a deal',
+    becomePartnerTitle: 'Become a Partner to post deals',
+    subscribe: (price: string) => `Subscribe ${price}`,
+    partner: {
+      title: 'Become a Partner ⭐',
+      perMonth: '/ month',
+      perks: ['A bigger pin on the map', 'You can post deals'],
+    },
+    deal: {
+      title: 'Post a deal',
+      info: '🏷️ Deals are shown to Premium users in the Deals tab',
+      dealTitle: 'Deal title',
+      description: 'Description',
+      validUntil: 'Valid until',
+      expiry: '⏱ The deal ends at the end of this day, so there are no outdated offers',
+      submit: 'Post deal 🚀',
+      errors: {
+        titleRequired: 'Enter a title.',
+        descriptionRequired: 'Enter a short description.',
+        dateRequired: 'Choose the last day of the deal.',
+        datePast: 'Choose today or a later day.',
+      },
+    },
+    settings: {
+      title: 'Settings',
+      details: 'Your business',
+      name: 'Business name',
+      category: 'Category',
+      categoryPlaceholder: 'Choose a category',
+      address: 'Full address',
+      description: 'Description',
+      save: 'Save changes',
+      saved: 'Saved ✓',
+      subscription: 'Subscription',
+      unsubscribe: 'Unsubscribe',
+      errors: {
+        nameRequired: 'Enter your business name.',
+        categoryRequired: 'Choose a category.',
+        addressRequired: 'Enter the full address.',
+      },
+    },
+  },
+
 
   premium: {
     back: 'Back',

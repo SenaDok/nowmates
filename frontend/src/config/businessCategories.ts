@@ -9,4 +9,15 @@ export const businessCategories = [
   { id: 'other', label: 'Other' },
 ] as const
 
+/** Emoji shown on a business's deals. */
+export const businessCategoryIcons: Record<BusinessCategoryId, string> = {
+  cafe: '☕',
+  restaurant: '🍕',
+  bar: '🍻',
+  sports: '🏃',
+  games: '🎮',
+  cinema: '🎬',
+  other: '🏪',
+}
+
 export type BusinessCategoryId = (typeof businessCategories)[number]['id']

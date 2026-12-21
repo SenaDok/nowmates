@@ -1,4 +1,5 @@
 import { api } from './apiClient'
+import { deleteDealsOf } from './deals'
 import { tokenStorage } from './tokenStorage'
 import type { Me } from './types'
 
@@ -11,6 +12,7 @@ export function setNotificationsPaused(paused: boolean): Promise<Me> {
 export async function deleteAccount(userId: string, password: string): Promise<void> {
   await api.delete('/me', { password })
   tokenStorage.clear()
+  deleteDealsOf(userId)
   try {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith('nowmates.') && key.endsWith(`.${userId}`)) localStorage.removeItem(key)

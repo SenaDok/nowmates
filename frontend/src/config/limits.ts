@@ -26,6 +26,8 @@ export const limits = {
   areaMax: 100,
   addressMax: 200,
   businessDescriptionMax: 300,
+  dealTitleMax: 60,
+  dealDescriptionMax: 150,
   /** Largest photo or logo a user may pick, before it is shrunk */
   imageMaxBytes: 5 * 1024 * 1024,
   /** Photos and logos are shrunk to fit this many pixels on the longest side */
