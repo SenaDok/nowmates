@@ -1,0 +1,191 @@
+/* Room so the floating "+ Post" button never covers the last card */
+.home {
+  padding-bottom: 0;
+}
+
+.home__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.home__placeholder {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Top bar: greeting, title, bell and gear */
+.home__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.home__greeting {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.home__top h1 {
+  font-size: 1.25rem;
+}
+
+.home__accent {
+  color: var(--color-accent);
+}
+
+.home__icons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.home__icons .bell,
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface-2);
+  display: grid;
+  place-items: center;
+  font-size: 1.0625rem;
+  text-decoration: none;
+}
+
+.home__icons .bell svg {
+  width: 20px;
+  height: 20px;
+}
+
+.home__icons .bell__badge {
+  top: -4px;
+  right: -4px;
+}
+
+.home__label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* Hangout card */
+.hangout-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 18px;
+}
+
+/* The title link covers the whole card; the join button stays above it */
+.hangout-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hangout-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.hangout-card__join {
+  position: relative;
+  z-index: 1;
+}
+
+.hangout-card__top {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.hangout-card__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.hangout-card__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.hangout-card__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.hangout-card__meta {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.pill {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pill--accent { background: var(--color-accent-soft); color: var(--color-accent); }
+.pill--green { background: var(--color-green-soft); color: var(--color-green); }
+.pill--amber { background: var(--color-amber-soft); color: var(--color-amber); }
+.pill--red { background: var(--color-red-soft); color: var(--color-red); }
+
+.hangout-card__bottom {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.hangout-card__people {
+  flex: 1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-green);
+}
+
+.hangout-card__time {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.hangout-card__join {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 16px;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hangout-card__join:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

@@ -1,0 +1,137 @@
+/* Mockup's s-biz-dashboard, s-biz-payment, s-biz-post and s-biz-settings screens */
+.biz__eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.biz__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.biz__top h1 {
+  font-size: 1.25rem;
+}
+
+.biz__meta {
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.biz__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.biz__deal {
+  padding: 14px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.biz__deal-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.biz__deal h3 {
+  font-size: 0.9375rem;
+}
+
+.biz__deal p {
+  margin-top: var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.biz__box {
+  padding: 16px;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 16px;
+  background: var(--color-accent-soft);
+  text-align: center;
+}
+
+.biz__box h2 {
+  margin-bottom: var(--space-3);
+  font-size: 1rem;
+}
+
+.biz__hero {
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #6c3fe8, #9b3fe8);
+  color: #fff;
+}
+
+.biz__hero h1 {
+  font-size: 1.625rem;
+}
+
+.biz__hero small {
+  font-size: 0.875rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.biz__perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: 0.875rem;
+}
+
+.biz__perks li::before {
+  content: '✓ ';
+  color: var(--color-green);
+  font-weight: 700;
+}
+
+.biz__info {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.biz__expiry {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-amber-soft);
+  color: var(--color-amber);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.biz__label {
+  margin-bottom: 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.biz__price {
+  font-size: 1.625rem;
+  font-weight: 700;
+}

@@ -1,0 +1,14 @@
+/* Mockup's s-report screen */
+.report__note {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.report__submit {
+  background: var(--color-red);
+  border-color: var(--color-red);
+}

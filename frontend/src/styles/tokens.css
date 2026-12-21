@@ -1,0 +1,75 @@
+/* Design tokens. Components use only these variables, so both themes stay consistent. */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f7f6fb;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-text: #1d1a26;
+  --color-text-muted: #5f5a6e;
+  --color-border: #e3e0ec;
+  --color-accent: #6c3fe8;
+  --color-accent-hover: #5a2fd4;
+  --color-accent-contrast: #ffffff;
+  --color-accent-soft: #efe9fd;
+  --color-error: #b42318;
+  --color-error-soft: #fef3f2;
+  --color-info-soft: #eef4ff;
+  --color-info: #1d4ed8;
+  --color-surface-2: #f0eef8;
+  --color-green: #18a86b;
+  --color-green-soft: #e3f8ef;
+  --color-amber: #d97706;
+  --color-amber-soft: #fef3c7;
+  --color-red: #e03f3f;
+  --color-red-soft: #fdeaea;
+  --shadow-card: 0 1px 2px rgb(29 26 38 / 6%), 0 4px 16px rgb(29 26 38 / 6%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #121018;
+  --color-surface: #1c1925;
+  --color-surface-raised: #24202f;
+  --color-text: #f1eff6;
+  --color-text-muted: #a9a3b8;
+  --color-border: #322d40;
+  --color-accent: #9d7bff;
+  --color-accent-hover: #b39aff;
+  --color-accent-contrast: #14101f;
+  --color-accent-soft: #2a2142;
+  --color-error: #ff8a80;
+  --color-error-soft: #3a1d1f;
+  --color-info-soft: #1c2540;
+  --color-info: #9db8ff;
+  --color-surface-2: #251f3d;
+  --color-green: #22c97d;
+  --color-green-soft: #0d2e20;
+  --color-amber: #fbbf24;
+  --color-amber-soft: #2d1f00;
+  --color-red: #f87171;
+  --color-red-soft: #2d0f0f;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
+}
+
+:root {
+  /* Brand colours stay the same in both themes */
+  --brand: #6c3fe8;
+  --brand-gradient: linear-gradient(160deg, #6c3fe8 0%, #9b4fe8 100%);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --content-max: 560px;
+  --header-height: 60px;
+  --tabbar-height: 64px;
+  --transition: 150ms ease;
+}

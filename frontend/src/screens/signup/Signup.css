@@ -1,0 +1,22 @@
+.signup {
+  gap: var(--space-4);
+}
+
+.signup__top:focus {
+  outline: none;
+}
+
+.signup__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.signup__next {
+  flex: 1;
+}
+
+.signup .field__trailing .btn {
+  font-size: 0.875rem;
+  padding-inline: var(--space-3);
+}
