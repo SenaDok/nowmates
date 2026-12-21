@@ -1,12 +1,18 @@
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { copy } from '../config/copy'
 import { useAuth } from '../state/authContext'
 import { Button } from './Button'
 import { buttonClass } from './buttonClass'
 import { Logo } from './Logo'
-import { NotificationBell } from './NotificationBell'
 
 /** Top bar plus a centered content column. Every screen renders inside <Outlet />. */
+const TABS = [
+  { to: '/home', icon: '🏠', key: 'feed' },
+  { to: '/deals', icon: '🏷️', key: 'deals' },
+  { to: '/post', icon: '➕', key: 'post' },
+  { to: '/profile', icon: '👤', key: 'profile' },
+] as const
+
 export function AppShell() {
   const { status, logout } = useAuth()
   const navigate = useNavigate()
@@ -16,6 +22,10 @@ export function AppShell() {
     logout()
     navigate('/', { replace: true })
   }
+
+  // The mockup has no tab bar on these screens
+  const hideTabs = /\/(chat|feedback)$|^\/(notifications|premium|settings|interests)$/.test(pathname)
+  const showTabs = status === 'signedIn' && pathname !== '/login' && pathname !== '/signup' && !hideTabs
 
   return (
     <>
@@ -30,7 +40,6 @@ export function AppShell() {
           </Link>
           {status === 'signedIn' && (
             <div className="app-header__actions">
-              <NotificationBell />
               <Button variant="ghost" size="small" onClick={handleLogout}>
                 {copy.nav.logOut}
               </Button>
@@ -46,6 +55,20 @@ export function AppShell() {
       <main id="main" className="app-main" tabIndex={-1}>
         <Outlet />
       </main>
+      {showTabs && (
+        <nav className="tabbar" aria-label={copy.nav.mainLabel}>
+          <div className="tabbar__inner">
+            {TABS.map((tab) => (
+              <NavLink key={tab.to} to={tab.to} className="tabbar__item">
+                <span className="tabbar__icon" aria-hidden="true">
+                  {tab.icon}
+                </span>
+                {copy.nav.tabs[tab.key]}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      )}
     </>
   )
 }

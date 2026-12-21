@@ -24,6 +24,7 @@ Checked against openapi.yaml 1.0.0 on 2026-12-20.
 - [ ] `area`: required at sign-up, a district/city name or rounded coordinates. Private to the user (used for "nearest first").
 - [ ] Register and `PATCH /me` should accept these, and `GET /me` should return them.
 - [ ] Public host fields on Hangout `host` and on participants: avatar, profession, bio. Not gender or area.
+- [ ] Home cards show the host's profession and a coarse area label (district/city only, never coordinates). Please expose `profession` and `area` (label only) on Hangout `host`. Until then the cards simply omit them.
 
 ### Hangouts
 - [ ] Place reference: `placeId` (from a places list) instead of, or next to, free-text `meetingPoint`.

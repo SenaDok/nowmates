@@ -1,10 +1,24 @@
 import { Route, Routes } from 'react-router'
 import { AppShell } from './components/AppShell'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { Blocked } from './screens/Blocked'
+import { Chat } from './screens/Chat'
+import { Deals } from './screens/Deals'
+import { Feedback } from './screens/Feedback'
+import { HangoutDetail } from './screens/HangoutDetail'
+import { Help } from './screens/Help'
 import { Home } from './screens/Home'
+import { Interests } from './screens/Interests'
 import { Landing } from './screens/Landing'
 import { Login } from './screens/Login'
 import { NotFound } from './screens/NotFound'
+import { Notifications } from './screens/Notifications'
+import { Post } from './screens/Post'
+import { Premium } from './screens/Premium'
+import { Privacy } from './screens/Privacy'
+import { Profile } from './screens/Profile'
+import { Report } from './screens/Report'
+import { Settings } from './screens/Settings'
 import { Signup } from './screens/signup/Signup'
 
 export function App() {
@@ -17,6 +31,20 @@ export function App() {
         <Route path="signup" element={<Signup />} />
         <Route element={<ProtectedRoute />}>
           <Route path="home" element={<Home />} />
+          <Route path="hangouts/:id" element={<HangoutDetail />} />
+          <Route path="hangouts/:id/chat" element={<Chat />} />
+          <Route path="hangouts/:id/feedback" element={<Feedback />} />
+          <Route path="post" element={<Post />} />
+          <Route path="deals" element={<Deals />} />
+          <Route path="premium" element={<Premium />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="interests" element={<Interests />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="report" element={<Report />} />
+          <Route path="blocked" element={<Blocked />} />
+          <Route path="help" element={<Help />} />
+          <Route path="privacy" element={<Privacy />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

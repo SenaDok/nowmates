@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { NotificationBell } from '../components/NotificationBell'
+import { ChatBubble } from '../components/ChatBubble'
 import { Button } from '../components/Button'
-import { FilterChips } from '../components/FilterChips'
 import { HangoutCard } from '../components/HangoutCard'
-import { SegmentedSwitch } from '../components/SegmentedSwitch'
 import { Spinner } from '../components/Spinner'
 import { copy } from '../config/copy'
 import { matchesFirst } from '../lib/sortHangouts'
@@ -12,8 +12,7 @@ import type { Hangout } from '../services/types'
 import { useAuth } from '../state/authContext'
 import './Home.css'
 
-type View = 'list' | 'map'
-const ALL = 'all'
+const dayPeriod = (hour: number) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening')
 
 export function Home() {
   const t = copy.home
@@ -21,8 +20,6 @@ export function Home() {
   const firstName = user?.displayName.trim().split(/\s+/)[0] ?? ''
   const interests = useMemo(() => user?.interests ?? [], [user])
 
-  const [view, setView] = useState<View>('list')
-  const [filter, setFilter] = useState(ALL)
   const [hangouts, setHangouts] = useState<Hangout[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -47,9 +44,8 @@ export function Home() {
   const visible = useMemo(() => {
     if (!hangouts) return []
     const mine = new Set(interests.map((i) => i.id))
-    const sorted = matchesFirst(hangouts, mine)
-    return filter === ALL ? sorted : sorted.filter((h) => h.interest.id === filter)
-  }, [hangouts, interests, filter])
+    return matchesFirst(hangouts, mine)
+  }, [hangouts, interests])
 
   const replaceHangout = useCallback(
     (updated: Hangout) => setHangouts((list) => list?.map((h) => (h.id === updated.id ? updated : h)) ?? null),
@@ -64,61 +60,51 @@ export function Home() {
 
   return (
     <div className="home stack">
-      <h1>{t.greeting(firstName)}</h1>
+      <div className="home__top">
+        <div>
+          <p className="home__greeting">{t.greeting(dayPeriod(new Date(now).getHours()), firstName)}</p>
+          <h1>
+            {t.title} <span className="home__accent">{t.titleAccent}</span>
+          </h1>
+        </div>
+        <div className="home__icons">
+          <NotificationBell />
+          <Link to="/settings" className="icon-btn" aria-label={copy.nav.settings}>
+            ⚙️
+          </Link>
+        </div>
+      </div>
 
-      <SegmentedSwitch<View>
-        label={t.viewLabel}
-        options={[
-          { value: 'list', label: t.list },
-          { value: 'map', label: t.map },
-        ]}
-        value={view}
-        onChange={setView}
-      />
+      {hangouts !== null && <p className="home__label">{t.matching(visible.length)}</p>}
 
-      {view === 'map' ? (
-        <p className="home__placeholder muted">{t.mapComingSoon}</p>
+      {loadFailed ? (
+        <div className="center-state">
+          <div className="stack">
+            <p className="muted">{copy.common.offlineText}</p>
+            <Button variant="secondary" onClick={retry}>
+              {copy.common.retry}
+            </Button>
+          </div>
+        </div>
+      ) : hangouts === null ? (
+        <div className="center-state">
+          <Spinner size="large" label={copy.common.loading} />
+        </div>
+      ) : visible.length === 0 ? (
+        <p className="home__placeholder">
+          {t.emptyText} <Link to="/post">{t.emptyCta}</Link>
+        </p>
       ) : (
-        <>
-          <FilterChips
-            label={t.filterLabel}
-            options={[{ id: ALL, label: t.all }, ...interests.map((i) => ({ id: i.id, label: i.name }))]}
-            value={filter}
-            onChange={setFilter}
-          />
-
-          {loadFailed ? (
-            <div className="center-state">
-              <div className="stack">
-                <p className="muted">{copy.common.offlineText}</p>
-                <Button variant="secondary" onClick={retry}>
-                  {copy.common.retry}
-                </Button>
-              </div>
-            </div>
-          ) : hangouts === null ? (
-            <div className="center-state">
-              <Spinner size="large" label={copy.common.loading} />
-            </div>
-          ) : visible.length === 0 ? (
-            <p className="home__placeholder">
-              {t.emptyText} <Link to="/post">{t.emptyCta}</Link>
-            </p>
-          ) : (
-            <ul className="home__list">
-              {visible.map((h) => (
-                <li key={h.id}>
-                  <HangoutCard hangout={h} now={now} onChange={replaceHangout} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <ul className="home__list">
+          {visible.map((h) => (
+            <li key={h.id}>
+              <HangoutCard hangout={h} now={now} onChange={replaceHangout} />
+            </li>
+          ))}
+        </ul>
       )}
 
-      <Link to="/post" className="home__post" aria-label={t.postLabel}>
-        {t.post}
-      </Link>
+      <ChatBubble refreshKey={hangouts} />
     </div>
   )
 }

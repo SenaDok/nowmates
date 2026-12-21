@@ -1,0 +1,83 @@
+/* Mockup's s-settings screen */
+.settings__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.settings__top h1 {
+  font-size: 1.25rem;
+}
+
+.settings__label {
+  margin-bottom: 10px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.settings__group {
+  border-radius: 16px;
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.settings__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.settings__row + .settings__row {
+  border-top: 1px solid var(--color-border);
+}
+
+.settings__row > span:first-child {
+  font-size: 1.25rem;
+}
+
+.settings__row--stack {
+  flex-wrap: wrap;
+  cursor: default;
+}
+
+.settings__row--stack .segmented {
+  flex-basis: 100%;
+}
+
+.settings__row--amber {
+  color: var(--color-amber);
+  font-weight: 600;
+}
+
+.settings__row--red {
+  color: var(--color-red);
+  font-weight: 600;
+}
+
+.settings__grow {
+  flex: 1;
+}
+
+.settings__chevron {
+  color: var(--color-text-muted);
+}
+
+.settings__actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}

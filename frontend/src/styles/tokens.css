@@ -16,6 +16,13 @@
   --color-error-soft: #fef3f2;
   --color-info-soft: #eef4ff;
   --color-info: #1d4ed8;
+  --color-surface-2: #f0eef8;
+  --color-green: #18a86b;
+  --color-green-soft: #e3f8ef;
+  --color-amber: #d97706;
+  --color-amber-soft: #fef3c7;
+  --color-red: #e03f3f;
+  --color-red-soft: #fdeaea;
   --shadow-card: 0 1px 2px rgb(29 26 38 / 6%), 0 4px 16px rgb(29 26 38 / 6%);
 }
 
@@ -35,6 +42,13 @@
   --color-error-soft: #3a1d1f;
   --color-info-soft: #1c2540;
   --color-info: #9db8ff;
+  --color-surface-2: #251f3d;
+  --color-green: #22c97d;
+  --color-green-soft: #0d2e20;
+  --color-amber: #fbbf24;
+  --color-amber-soft: #2d1f00;
+  --color-red: #f87171;
+  --color-red-soft: #2d0f0f;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 16px rgb(0 0 0 / 25%);
 }
 
@@ -56,5 +70,6 @@
   --space-7: 48px;
   --content-max: 560px;
   --header-height: 60px;
+  --tabbar-height: 64px;
   --transition: 150ms ease;
 }

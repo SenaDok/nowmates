@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { copy } from '../config/copy'
 import { errorMessage } from '../lib/errorMessage'
 import { minutesUntil } from '../lib/time'
 import { joinHangout } from '../services/hangouts'
 import type { Hangout } from '../services/types'
-import { Button } from './Button'
+import { gradientFor, initials, toneFor } from '../lib/cardStyle'
 
 interface HangoutCardProps {
   hangout: Hangout
@@ -31,29 +32,44 @@ export function HangoutCard({ hangout, now, onChange }: HangoutCardProps) {
     }
   }
 
+  const hostLine = [hangout.host.displayName, hangout.host.profession, hangout.host.area].filter(Boolean)
+
   return (
     <article className="card hangout-card" aria-labelledby={`hangout-${hangout.id}`}>
-      <p className="hangout-card__category">{hangout.interest.name}</p>
-      <h2 id={`hangout-${hangout.id}`} className="hangout-card__title">
-        {hangout.title}
-      </h2>
-      {hangout.meetingPoint && <p className="hangout-card__place">{hangout.meetingPoint}</p>}
-      <p className="hangout-card__meta muted">
-        <span>{t.endsIn(minutesUntil(hangout.expiresAt, now))}</span>
-        <span aria-hidden="true"> · </span>
-        <span>{t.spots(hangout.participantCount, hangout.maxParticipants)}</span>
-      </p>
+      <div className="hangout-card__top">
+        <span className="hangout-card__avatar" style={{ background: gradientFor(hangout.host.id) }} aria-hidden="true">
+          {initials(hangout.host.displayName)}
+        </span>
+        <div className="hangout-card__info">
+          <h2 id={`hangout-${hangout.id}`} className="hangout-card__title">
+            <Link to={`/hangouts/${hangout.id}`} className="hangout-card__link">
+              {hangout.title}
+            </Link>
+          </h2>
+          <p className="hangout-card__meta">
+            {hostLine.map((part, i) => (
+              <span key={i}>{i > 0 && <span aria-hidden="true"> · </span>}{part}</span>
+            ))}
+          </p>
+          {hangout.meetingPoint && <p className="hangout-card__meta">{hangout.meetingPoint}</p>}
+        </div>
+        <span className={`pill pill--${toneFor(hangout.interest.slug)}`}>{hangout.interest.name}</span>
+      </div>
 
-      {!hangout.isHost &&
-        (hangout.joined ? (
-          <Button variant="secondary" disabled fullWidth>
-            {t.joined}
-          </Button>
-        ) : (
-          <Button fullWidth loading={joining} disabled={full} onClick={join}>
-            {t.join}
-          </Button>
-        ))}
+      <div className="hangout-card__bottom">
+        <span className="hangout-card__people">{t.peopleIn(hangout.participantCount)}</span>
+        <span className="hangout-card__time">{t.timeLeft(minutesUntil(hangout.expiresAt, now))}</span>
+        {!hangout.isHost &&
+          (hangout.joined ? (
+            <button type="button" className="hangout-card__join" disabled>
+              {t.joined}
+            </button>
+          ) : (
+            <button type="button" className="hangout-card__join" disabled={full || joining} onClick={join}>
+              {t.join}
+            </button>
+          ))}
+      </div>
       {error && (
         <p className="field__error" role="alert">
           {error}

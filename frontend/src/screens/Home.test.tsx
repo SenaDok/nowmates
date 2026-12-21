@@ -12,6 +12,7 @@ import { Home } from './Home'
 vi.mock('../services/hangouts', () => ({
   listHangouts: vi.fn(),
   joinHangout: vi.fn(),
+  listMyHangouts: vi.fn().mockResolvedValue([]),
 }))
 
 const CAFE = { id: 'i-cafe', slug: 'cafe', name: 'Café' }
@@ -81,30 +82,22 @@ describe('Home', () => {
     ])
     renderHome()
 
-    expect(screen.getByRole('heading', { name: copy.home.greeting('Sam') })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: `${copy.home.title} ${copy.home.titleAccent}` })).toBeInTheDocument()
     await screen.findAllByRole('article')
     expect(cardTitles()).toEqual(['Coffee chat', 'Park walk', 'Board games'])
 
     const coffee = screen.getAllByRole('article')[0]
     expect(within(coffee).getByText('Café Luna')).toBeInTheDocument()
-    expect(within(coffee).getByText(copy.home.spots(1, 4))).toBeInTheDocument()
-    expect(within(coffee).getByText(copy.home.endsIn(90))).toBeInTheDocument()
+    expect(within(coffee).getByText(copy.home.peopleIn(1))).toBeInTheDocument()
+    expect(within(coffee).getByText(copy.home.timeLeft(90))).toBeInTheDocument()
   })
 
-  it('filters the list with a chip and shows the empty state', async () => {
-    vi.mocked(hangoutsService.listHangouts).mockResolvedValue([
-      hangout({ id: 'c', title: 'Coffee chat', interest: CAFE }),
-      hangout({ id: 'g', title: 'Board games', interest: GAMING }),
-    ])
-    const user = renderHome()
-    await screen.findAllByRole('article')
+  it('has no filter chips and shows the empty state when there are no hangouts', async () => {
+    vi.mocked(hangoutsService.listHangouts).mockResolvedValue([])
+    renderHome()
 
-    await user.click(screen.getByRole('radio', { name: 'Café' }))
-    expect(cardTitles()).toEqual(['Coffee chat'])
-
-    await user.click(screen.getByRole('radio', { name: 'Walk' }))
-    expect(screen.queryByRole('article')).not.toBeInTheDocument()
-    expect(screen.getByText(copy.home.emptyText, { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText(copy.home.emptyText, { exact: false })).toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: copy.home.emptyCta })).toHaveAttribute('href', '/post')
   })
 
@@ -118,7 +111,7 @@ describe('Home', () => {
 
     expect(hangoutsService.joinHangout).toHaveBeenCalledWith('c')
     expect(await screen.findByRole('button', { name: copy.home.joined })).toBeDisabled()
-    expect(screen.getByText(copy.home.spots(2, 4))).toBeInTheDocument()
+    expect(screen.getByText(copy.home.peopleIn(2))).toBeInTheDocument()
   })
 
   it('shows a message when the hangout filled up', async () => {
@@ -142,13 +135,11 @@ describe('Home', () => {
     expect(within(full).getByRole('button', { name: copy.home.join })).toBeDisabled()
   })
 
-  it('has the List | Map switch and an always-visible Post link', async () => {
+  it('is just the list: no List | Map switch and no floating Post button', async () => {
     vi.mocked(hangoutsService.listHangouts).mockResolvedValue([])
-    const user = renderHome()
+    renderHome()
 
-    expect(screen.getByRole('link', { name: copy.home.postLabel })).toHaveAttribute('href', '/post')
-    await user.click(screen.getByRole('radio', { name: copy.home.map }))
-    expect(screen.getByText(copy.home.mapComingSoon)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: copy.home.postLabel })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Map' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: copy.home.postLabel })).not.toBeInTheDocument()
   })
 })

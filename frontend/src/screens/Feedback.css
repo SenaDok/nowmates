@@ -1,0 +1,73 @@
+/* Mockup's s-feedback screen */
+.feedback h1 {
+  font-size: 1.25rem;
+}
+
+.feedback__intro {
+  text-align: center;
+}
+
+.feedback__emoji {
+  font-size: 3rem;
+}
+
+.feedback__intro h2 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.feedback__yes {
+  width: 100%;
+  padding: 20px;
+  border: 2px solid var(--color-green);
+  border-radius: 14px;
+  background: var(--color-green-soft);
+  color: var(--color-green);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.feedback__yes[aria-pressed='true'] {
+  background: var(--color-green);
+  color: var(--color-surface);
+  cursor: default;
+}
+
+.feedback__spot {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--color-surface-2);
+}
+
+.feedback__spot h2 {
+  margin-bottom: 10px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.feedback__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.feedback__chip {
+  flex: 1;
+  padding: 10px 8px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.feedback__chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}

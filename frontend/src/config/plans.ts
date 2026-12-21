@@ -24,7 +24,7 @@ export const plans: Record<PlanId, Plan> = {
     id: 'premium',
     audience: 'person',
     name: 'Premium',
-    price: '$',
+    price: '$$$',
     perks: ['Everything in Free', 'Deals from partner places'],
   },
   'business-free': {
